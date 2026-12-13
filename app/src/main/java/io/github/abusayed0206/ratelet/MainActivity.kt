@@ -178,7 +178,7 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean("suffix", true)
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("suffix", checked).apply() }
         }, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(12) })
-        label("The icon combines both rates. B, K, M and G mean bytes, kilobytes, megabytes and gigabytes per second.", 15, 4)
+        label("For larger digits, pick a fixed unit and turn off the short unit. The icon shows download and upload combined.", 15, 4)
         page.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
             text = "Notification settings"
             isAllCaps = false
