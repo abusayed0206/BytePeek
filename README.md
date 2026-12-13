@@ -6,7 +6,7 @@
 
 BytePeek shows the current download and upload rate as a single number beside the clock. Swipe down to see the two directions separately. Open the app to see how much data the phone has transferred since reboot.
 
-![Pixel 10a status bar showing 6.7K beside the clock](docs/screens/status.png)
+![Pixel 10a status bar showing 832B beside the clock](docs/screens/status.png)
 
 <table>
 <tr><th>Dashboard</th><th>Expanded notification</th></tr>
