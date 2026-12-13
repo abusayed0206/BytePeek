@@ -4,21 +4,21 @@ object Rates {
     private val scales = longArrayOf(1, 1_000, 1_000_000, 1_000_000_000)
     private const val UNITS = "BKMG"
 
-    // Use three characters for the number, plus an overflow marker if needed.
-    fun compact(bytesPerSecond: Long): String {
-        val rate = bytesPerSecond.coerceAtLeast(0)
-        val index = scales.indexOfLast { rate >= it }.coerceAtLeast(0)
-        val scale = scales[index]
-        val whole = rate / scale
-        val number = when {
-            whole > 999 -> "999+"
-            index > 0 && whole < 10 -> {
-                val tenth = rate % scale * 10 / scale
-                if (tenth == 0L) whole.toString() else "$whole.$tenth"
-            }
-            else -> whole.toString()
+    fun compact(rate: Long, unit: String = "auto"): String {
+        val bytes = rate.coerceAtLeast(0)
+        val index = when (unit) {
+            "b" -> 0
+            "k" -> 1
+            "m" -> 2
+            "g" -> 3
+            else -> scales.indexOfLast { bytes >= it }.coerceAtLeast(0)
         }
-        return number + UNITS[index]
+        val scale = scales[index]
+        val whole = bytes / scale
+        if (whole > 999) return "999+"
+        if (whole >= 10) return whole.toString()
+        val tenth = bytes % scale * 10 / scale
+        return if (tenth == 0L) whole.toString() else "$whole.$tenth"
     }
 
     fun detail(bytesPerSecond: Long): String {

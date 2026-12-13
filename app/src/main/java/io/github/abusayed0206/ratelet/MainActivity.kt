@@ -2,6 +2,7 @@ package io.github.abusayed0206.ratelet
 
 import android.Manifest
 import android.app.Activity
+import android.app.AlertDialog
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -97,9 +98,40 @@ class MainActivity : Activity() {
         }
         page.addView(meter, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(30) })
         status = label("", 15, 12)
-        label("Reading the icon", 19, 34, true)
-        label("B, K, M and G mean bytes, kilobytes, megabytes and gigabytes per second. Each step is 1,000 times larger.", 16, 8)
-        label("2.5 M  =  2,500,000 bytes per second", 15, 12, true).setTextColor(accent)
+        val units = linkedMapOf(
+            "auto" to "Automatic",
+            "b" to "Bytes/s",
+            "k" to "Kilobytes/s",
+            "m" to "Megabytes/s",
+            "g" to "Gigabytes/s"
+        )
+        val choices = units.values.toTypedArray()
+        var selected = units.keys.indexOf(prefs.getString("unit", "auto") ?: "auto").coerceAtLeast(0)
+        page.addView(Button(this).apply {
+            text = "Icon unit · ${choices[selected]}"
+            isAllCaps = false
+            textSize = 17f
+            setTextColor(accent)
+            minimumHeight = dp(52)
+            background = GradientDrawable().apply {
+                cornerRadius = dp(16).toFloat()
+                setStroke(dp(1), accent)
+            }
+            setOnClickListener {
+                AlertDialog.Builder(this@MainActivity)
+                    .setTitle("Icon unit")
+                    .setSingleChoiceItems(choices, selected) { dialog, index ->
+                        selected = index
+                        prefs.edit().putString("unit", units.keys.elementAt(index)).apply()
+                        text = "Icon unit · ${choices[index]}"
+                        dialog.dismiss()
+                    }
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show()
+            }
+        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
+        label("The icon hides the unit. Automatic switches from bytes to kilobytes, megabytes and gigabytes per second in steps of 1,000.", 16, 12)
+        label("999+ means the speed reached 1,000 or more in the current unit. Pull down the notification shade to see the actual download and upload speeds separately.", 16, 12)
         page.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
             text = "Notification settings"
             isAllCaps = false

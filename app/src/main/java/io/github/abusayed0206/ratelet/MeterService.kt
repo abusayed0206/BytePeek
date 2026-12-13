@@ -9,6 +9,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.content.SharedPreferences
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.net.TrafficStats
@@ -18,7 +19,6 @@ import android.os.IBinder
 import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
-import android.text.format.DateUtils
 import android.text.format.Formatter
 
 class MeterService : Service() {
@@ -34,12 +34,11 @@ class MeterService : Service() {
 
     private var running = false
     private var sampling = false
-    private var lastTime = 0L
-    private var lastRx = 0L
-    private var lastTx = 0L
-    private var activeMillis = 0L
-    private var downloaded = 0L
-    private var uploaded = 0L
+    private val sampler = TrafficSampler()
+    private val preferences by lazy { getSharedPreferences("ratelet", Context.MODE_PRIVATE) }
+    private val unitListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
+        if (running && (key == "unit" || key == null)) notifications.notify(ID, notification())
+    }
     private var iconText: String? = null
     private lateinit var icon: Icon
 
@@ -65,7 +64,7 @@ class MeterService : Service() {
                 setShowBadge(false)
             }
             notifications.createNotificationChannel(channel)
-            val initial = notification(0, 0)
+            val initial = notification()
             if (Build.VERSION.SDK_INT >= 34) {
                 startForeground(ID, initial, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
             } else {
@@ -76,6 +75,7 @@ class MeterService : Service() {
                 addAction(Intent.ACTION_SCREEN_OFF)
             })
             running = true
+            preferences.registerOnSharedPreferenceChangeListener(unitListener)
         }
         syncScreen()
         return START_STICKY
@@ -85,15 +85,26 @@ class MeterService : Service() {
         if (sampling == interactive) return
         sampling = interactive
         if (sampling) {
-            // Start a fresh interval so sleep traffic never inflates the first rate.
-            lastRx = TrafficStats.getTotalRxBytes()
-            lastTx = TrafficStats.getTotalTxBytes()
-            lastTime = SystemClock.elapsedRealtime()
+            sample()
             handler.postDelayed(tick, 1000L)
         } else {
             handler.removeCallbacks(tick)
-            notifications.notify(ID, notification(0, 0))
+            val previous = sampler.reading
+            // Include the partial screen-on interval in the totals.
+            sample()
+            sampler.pause()
+            redrawIfChanged(previous)
         }
+    }
+
+    private fun sample() {
+        val rx = TrafficStats.getTotalRxBytes()
+        val tx = TrafficStats.getTotalTxBytes()
+        sampler.sample(SystemClock.elapsedRealtime(), rx, tx)
+    }
+
+    private fun redrawIfChanged(previous: Reading) {
+        if (previous != sampler.reading) notifications.notify(ID, notification())
     }
 
     private val tick = object : Runnable {
@@ -102,41 +113,28 @@ class MeterService : Service() {
                 syncScreen(false)
                 return
             }
-            val rx = TrafficStats.getTotalRxBytes()
-            val tx = TrafficStats.getTotalTxBytes()
-            val now = SystemClock.elapsedRealtime()
-            val elapsed = (now - lastTime).coerceAtLeast(1L)
-            val received = delta(rx, lastRx)
-            val sent = delta(tx, lastTx)
-            lastRx = rx
-            lastTx = tx
-            lastTime = now
-            activeMillis += elapsed
-            downloaded += received
-            uploaded += sent
-            notifications.notify(ID, notification(received * 1000 / elapsed, sent * 1000 / elapsed))
+            val previous = sampler.reading
+            sample()
+            redrawIfChanged(previous)
             handler.postDelayed(this, 1000L)
         }
     }
 
-    private fun delta(current: Long, previous: Long): Long =
-        if (previous >= 0 && current >= previous) current - previous else 0L
-
-    private fun notification(down: Long, up: Long): Notification {
-        val combined = down + up
-        val compact = Rates.compact(combined)
+    private fun notification(): Notification {
+        val reading = sampler.reading
+        val unit = preferences.getString("unit", "auto") ?: "auto"
+        val compact = Rates.compact(reading.combined, unit)
         if (compact != iconText) {
-            icon = SpeedIcon.render(combined)
+            icon = SpeedIcon.render(compact)
             iconText = compact
         }
-        val duration = DateUtils.formatElapsedTime(activeMillis / 1000)
-        val received = Formatter.formatFileSize(this, downloaded)
-        val sent = Formatter.formatFileSize(this, uploaded)
-        val details = "Screen-on session · $duration\nDownloaded $received · Uploaded $sent"
+        val received = Formatter.formatFileSize(this, reading.downloaded)
+        val sent = Formatter.formatFileSize(this, reading.uploaded)
+        val details = "Screen-on session\nDownloaded $received · Uploaded $sent"
         val builder = Notification.Builder(this, CHANNEL)
             .setSmallIcon(icon)
-            .setContentTitle("↓ ${Rates.detail(down)}   ↑ ${Rates.detail(up)}")
-            .setContentText("Screen-on session · $duration")
+            .setContentTitle("↓ ${Rates.detail(reading.down)}   ↑ ${Rates.detail(reading.up)}")
+            .setContentText("Screen-on session")
             .setStyle(Notification.BigTextStyle().bigText(details))
             .setContentIntent(openApp)
             .setCategory(Notification.CATEGORY_SERVICE)
@@ -151,7 +149,11 @@ class MeterService : Service() {
 
     override fun onDestroy() {
         handler.removeCallbacks(tick)
-        if (running) unregisterReceiver(screenReceiver)
+        if (running) {
+            running = false
+            preferences.unregisterOnSharedPreferenceChangeListener(unitListener)
+            unregisterReceiver(screenReceiver)
+        }
         stopForeground(STOP_FOREGROUND_REMOVE)
         super.onDestroy()
     }

@@ -9,32 +9,36 @@ import android.graphics.Typeface
 import android.graphics.drawable.Icon
 
 object SpeedIcon {
-    fun render(combinedBytesPerSecond: Long): Icon {
-        val label = Rates.compact(combinedBytesPerSecond)
-        // Supersample the 39 px layout so fractional glyph edges survive downscaling.
+    fun render(label: String): Icon {
+        // Supersample the 39 px layout to preserve fractional edges.
         val bitmap = Bitmap.createBitmap(156, 156, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
+        canvas.scale(4f, 4f)
         val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.WHITE
-            typeface = Typeface.DEFAULT_BOLD
+            typeface = Typeface.create("sans-serif-condensed", Typeface.BOLD)
             textSize = 128f
         }
-        val bounds = Rect()
-
-        fun drawRow(text: String, top: Float, height: Float, maxWidth: Float) {
-            // Fit visible ink, independent of font bearings and baseline metrics.
-            paint.getTextBounds(text, 0, text.length, bounds)
-            val sy = height / bounds.height()
-            val sx = minOf(sy, maxWidth / bounds.width())
-            canvas.save()
-            canvas.translate(78f - bounds.exactCenterX() * sx, top - bounds.top * sy)
-            canvas.scale(sx, sy)
-            canvas.drawText(text, 0f, 0f, paint)
-            canvas.restore()
+        val glyphs = List(label.length) { i ->
+            Rect().also { paint.getTextBounds(label, i, i + 1, it) }
         }
-
-        drawRow(label.dropLast(1), 4f, 92f, 148f)
-        drawRow("${label.last()}/s", 104f, 48f, 140f)
+        // Reserve a visible gap even when squeezing three digits and a plus.
+        val gaps = 1.5f * (glyphs.size - 1)
+        val width = glyphs.sumOf { it.width() }
+        val top = glyphs.minOf { it.top }
+        val bottom = glyphs.maxOf { it.bottom }
+        val sy = 27f / (bottom - top)
+        val sx = minOf(sy, (37f - gaps) / width)
+        var left = (39f - width * sx - gaps) / 2
+        val baseline = 19.5f - (top + bottom) * sy / 2
+        glyphs.forEachIndexed { i, bounds ->
+            canvas.save()
+            canvas.translate(left - bounds.left * sx, baseline)
+            canvas.scale(sx, sy)
+            canvas.drawText(label, i, i + 1, 0f, 0f, paint)
+            canvas.restore()
+            left += bounds.width() * sx + 1.5f
+        }
         return Icon.createWithBitmap(bitmap)
     }
 }
