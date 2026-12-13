@@ -89,7 +89,7 @@ for line in profiles:
     try:
         root = tree('Speed meter','true')
         assert find(root,'Speed meter').get('checked')=='true'
-        find(root,'Automatic')
+        find(root,'Notification settings')
         assert active()
     except Exception as exc:
         errors.append((line,repr(exc)))
