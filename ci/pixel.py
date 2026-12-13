@@ -43,6 +43,15 @@ start()
 tap(find(tree(),'Speed meter'))
 time.sleep(2)
 assert active()
+root = tree()
+find(root, 'Since reboot')
+find(root, 'Download')
+find(root, 'Upload')
+for expected in ['false','true']:
+    tap(find(root, 'Show short unit'))
+    root = tree()
+    assert find(root, 'Show short unit').get('checked') == expected
+    assert active()
 for unit in ['Kilobytes/s','Megabytes/s','Gigabytes/s','Bytes/s','Automatic']:
     tap(find(tree(),'Icon unit'))
     tap(next(n for n in tree().iter('node') if n.get('text')==unit))

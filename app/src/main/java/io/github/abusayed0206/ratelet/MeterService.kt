@@ -37,7 +37,7 @@ class MeterService : Service() {
     private val sampler = TrafficSampler()
     private val preferences by lazy { getSharedPreferences("ratelet", Context.MODE_PRIVATE) }
     private val unitListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (running && (key == "unit" || key == null)) notifications.notify(ID, notification())
+        if (running && (key == "unit" || key == "suffix" || key == null)) notifications.notify(ID, notification())
     }
     private var iconText: String? = null
     private lateinit var icon: Icon
@@ -101,6 +101,7 @@ class MeterService : Service() {
         val rx = TrafficStats.getTotalRxBytes()
         val tx = TrafficStats.getTotalTxBytes()
         sampler.sample(SystemClock.elapsedRealtime(), rx, tx)
+        TrafficDisplay.update(sampler.reading, rx, tx)
     }
 
     private fun redrawIfChanged(previous: Reading) {
@@ -123,7 +124,7 @@ class MeterService : Service() {
     private fun notification(): Notification {
         val reading = sampler.reading
         val unit = preferences.getString("unit", "auto") ?: "auto"
-        val compact = Rates.compact(reading.combined, unit)
+        val compact = Rates.icon(reading.combined, unit, preferences.getBoolean("suffix", true))
         if (compact != iconText) {
             icon = SpeedIcon.render(compact)
             iconText = compact
@@ -148,6 +149,7 @@ class MeterService : Service() {
     }
 
     override fun onDestroy() {
+        TrafficDisplay.clear()
         handler.removeCallbacks(tick)
         if (running) {
             running = false

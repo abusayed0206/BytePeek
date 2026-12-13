@@ -14,9 +14,9 @@ class BootReceiver : BroadcastReceiver() {
         try {
             context.startForegroundService(Intent(context, MeterService::class.java))
         } catch (error: IllegalStateException) {
-            Log.w("Ratelet", "System restricted startup at boot", error)
+            Log.w("BytePeek", "System restricted startup at boot", error)
         } catch (error: SecurityException) {
-            Log.w("Ratelet", "Permission denied at boot", error)
+            Log.w("BytePeek", "Permission denied at boot", error)
         }
     }
 }

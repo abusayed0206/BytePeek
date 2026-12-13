@@ -10,8 +10,8 @@ android {
         applicationId = "io.github.abusayed0206.ratelet"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2.0"
+        versionCode = 3
+        versionName = "0.3.0"
     }
     buildTypes {
         debug { applicationIdSuffix = ".debug" }
@@ -28,3 +28,4 @@ android {
 }
 kotlin { jvmToolchain(17) }
 dependencies { testImplementation("junit:junit:4.13.2") }
+

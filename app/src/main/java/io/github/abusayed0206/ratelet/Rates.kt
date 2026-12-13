@@ -1,6 +1,14 @@
 package io.github.abusayed0206.ratelet
 
 object Rates {
+    fun icon(rate: Long, unit: String, suffix: Boolean): String {
+        val number = compact(rate, unit)
+        if (!suffix || number.endsWith("+")) return number
+        val index = "bkmg".indexOf(unit).takeIf { unit.length == 1 && it >= 0 }
+            ?: scales.indexOfLast { rate >= it }.coerceAtLeast(0)
+        return number + UNITS[index]
+    }
+
     private val scales = longArrayOf(1, 1_000, 1_000_000, 1_000_000_000)
     private const val UNITS = "BKMG"
 

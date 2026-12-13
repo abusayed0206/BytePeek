@@ -6,6 +6,15 @@ import java.math.RoundingMode
 import kotlin.random.Random
 
 class RatesTest {
+    @Test fun shortUnitsFollowTheSelectedScale() {
+        assertEquals("999B", Rates.icon(999, "auto", true))
+        assertEquals("1K", Rates.icon(1000, "auto", true))
+        assertEquals("1.2M", Rates.icon(1_200_000, "auto", true))
+        assertEquals("1G", Rates.icon(1_000_000_000, "auto", true))
+        assertEquals("1.2", Rates.icon(1_200_000, "auto", false))
+        assertEquals("999+", Rates.icon(1_200_000, "k", true))
+        assertEquals("0.5M", Rates.icon(500_000, "m", true))
+    }
     private fun checkRate(rate: Long, compact: String, detail: String) {
         assertEquals("compact at $rate", compact, Rates.compact(rate))
         assertEquals("detail at $rate", detail, Rates.detail(rate))

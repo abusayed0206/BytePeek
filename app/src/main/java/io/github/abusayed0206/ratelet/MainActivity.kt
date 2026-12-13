@@ -11,6 +11,8 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.net.TrafficStats
+import android.text.format.Formatter
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -28,6 +30,15 @@ class MainActivity : Activity() {
     private val prefs by lazy { getSharedPreferences("ratelet", MODE_PRIVATE) }
     private lateinit var meter: Switch
     private lateinit var status: TextView
+    private lateinit var down: TextView
+    private lateinit var up: TextView
+    private lateinit var totals: TextView
+    private val display: (Reading?, Long, Long) -> Unit = { reading, rx, tx ->
+        fun size(bytes: Long) = if (bytes < 0) "—" else Formatter.formatShortFileSize(this, bytes)
+        down.text = reading?.let { Rates.detail(it.down) } ?: "—"
+        up.text = reading?.let { Rates.detail(it.up) } ?: "—"
+        totals.text = "Since reboot   ↓ ${size(rx)}    ↑ ${size(tx)}"
+    }
 
     private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
 
@@ -49,7 +60,7 @@ class MainActivity : Activity() {
             }
         }.apply {
             orientation = LinearLayout.VERTICAL
-            setPadding(dp(24), dp(40), dp(24), dp(32))
+            setPadding(dp(24), dp(22), dp(24), dp(32))
         }
         fun label(copy: String, size: Int, top: Int, bold: Boolean = false) =
             TextView(this).apply {
@@ -62,11 +73,40 @@ class MainActivity : Activity() {
                 page.addView(this)
             }
 
-        page.addView(ImageView(this).apply {
+        val header = LinearLayout(this).apply { gravity = Gravity.CENTER_VERTICAL }
+        page.addView(header)
+        header.addView(ImageView(this).apply {
             setImageResource(R.drawable.ic_launcher)
-        }, dp(54), dp(54))
-        label("Ratelet", 34, 16, true)
-        label("See your combined download and upload speed in the status bar.", 17, 6)
+        }, dp(40), dp(40))
+        header.addView(TextView(this).apply {
+            text = "BytePeek"
+            setPadding(dp(12),0,0,0)
+            textSize = 29f
+            setTextColor(ink)
+            setTypeface(typeface, Typeface.BOLD)
+        })
+        val speeds = LinearLayout(this)
+        page.addView(speeds, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(26) })
+        fun column(title: String): TextView {
+            val box = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+            speeds.addView(box, LinearLayout.LayoutParams(0,-2,1f))
+            box.addView(TextView(this).apply {
+                text = title
+                setTextColor(muted)
+                textSize = 15f
+            })
+            return TextView(this).apply {
+                setTextColor(accent)
+                setTypeface(typeface, Typeface.BOLD)
+                setPadding(0,dp(4),0,0)
+                maxLines = 1
+                setAutoSizeTextTypeUniformWithConfiguration(12,23,1,android.util.TypedValue.COMPLEX_UNIT_SP)
+                box.addView(this, LinearLayout.LayoutParams(-1, dp(40)))
+            }
+        }
+        down = column("↓ Download")
+        up = column("↑ Upload")
+        totals = label("", 15, 8)
 
         meter = Switch(this).apply {
             text = "Speed meter"
@@ -130,8 +170,15 @@ class MainActivity : Activity() {
                     .show()
             }
         }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
-        label("The icon hides the unit. Automatic switches from bytes to kilobytes, megabytes and gigabytes per second in steps of 1,000.", 16, 12)
-        label("999+ means the speed reached 1,000 or more in the current unit. Pull down the notification shade to see the actual download and upload speeds separately.", 16, 12)
+        page.addView(Switch(this).apply {
+            text = "Show short unit"
+            textSize = 17f
+            setTextColor(ink)
+            minimumHeight = dp(52)
+            isChecked = prefs.getBoolean("suffix", true)
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("suffix", checked).apply() }
+        }, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(12) })
+        label("The icon combines both rates. B, K, M and G mean bytes, kilobytes, megabytes and gigabytes per second.", 15, 4)
         page.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
             text = "Notification settings"
             isAllCaps = false
@@ -173,7 +220,14 @@ class MainActivity : Activity() {
 
     override fun onResume() {
         super.onResume()
+        TrafficDisplay.observer = display
+        display(TrafficDisplay.last, TrafficStats.getTotalRxBytes(), TrafficStats.getTotalTxBytes())
         refresh()
+    }
+
+    override fun onPause() {
+        if (TrafficDisplay.observer === display) TrafficDisplay.observer = null
+        super.onPause()
     }
 
     override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
