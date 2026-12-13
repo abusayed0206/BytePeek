@@ -38,12 +38,13 @@ object SpeedIcon {
     private val flat = Rect()
 
     fun render(label: String, metrics: DisplayMetrics): Icon {
-        // Draw at the slot's real pixel size like the clock itself; ALPHA_8 because status-bar
-        // icons are alpha stencils. About 1.5 KB on a 420 dpi phone.
+        // Canvas units are real status-bar pixels. SystemUI shows a slot-sized bitmap at about 70%,
+        // but a 4x bitmap at full slot size (measured), so supersample. ALPHA_8: icons are alpha stencils.
         val side = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_DIP, SLOT_DP, metrics).roundToInt()
         val size = TypedValue.applyDimension(TypedValue.COMPLEX_UNIT_SP, CLOCK_SP, metrics)
-        val bitmap = Bitmap.createBitmap(side, side, Bitmap.Config.ALPHA_8)
+        val bitmap = Bitmap.createBitmap(side * 4, side * 4, Bitmap.Config.ALPHA_8)
         val canvas = Canvas(bitmap)
+        canvas.scale(4f, 4f)
         val number = label.dropLast(1)
         val unit = label.takeLast(1)
         val room = side - 1f
