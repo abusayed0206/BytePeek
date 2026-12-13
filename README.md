@@ -1,29 +1,67 @@
-# Ratelet
+# BytePeek
 
-A small Android network meter. Turn it on and look beside the clock for combined download and upload throughput. Pull down the notification shade to see each direction separately.
+**Network speed monitor for Pixel Phone**
 
-## Reading the meter
+[![Android checks](https://github.com/abusayed0206/BytePeek/actions/workflows/android.yml/badge.svg)](https://github.com/abusayed0206/BytePeek/actions/workflows/android.yml)
 
-The icon shows digits only. Automatic mode changes units at 1,000 B/s, 1,000 KB/s and 1,000 MB/s. For example, 2.5 could mean 2.5 KB/s or 2.5 MB/s. Select a fixed unit to remove that ambiguity. The icon truncates to fit and shows 999+ at 1,000 or more in a fixed unit. Pull down to read labeled rates.
+BytePeek shows the current download and upload rate as a single number beside the clock. Swipe down to see the two directions separately. Open the app to see how much data the phone has transferred since reboot.
 
-The number describes current traffic across device interfaces, including local traffic. It cannot measure the maximum speed of your connection. VPNs and virtual interfaces can affect the totals.
+![Pixel 10a status bar showing 6.7K beside the clock](docs/screens/status.png)
 
-Android controls notification order and visibility. Allow notifications and leave the meter channel enabled. On a crowded status bar the icon may move or disappear.
+<table>
+<tr><th>Dashboard</th><th>Expanded notification</th></tr>
+<tr><td width="43%" valign="top"><img src="docs/screens/dashboard.png" alt="BytePeek settings with live traffic and since-reboot counters" width="320"></td><td valign="top"><img src="docs/screens/notification.png" alt="BytePeek notification reporting 3.43 KB/s in each direction and screen-on totals" width="460"></td></tr>
+</table>
 
-## Privacy and power
+The status bar and notification are separate crops from a physical Pixel 10a running Android 17. The dashboard comes from an Android emulator with Pixel 10a display dimensions.
 
-Ratelet reads Android's aggregate network byte counters. It requests no internet access and includes no analytics or ads. It does not inspect packet contents. Sampling pauses while the display is off. Turning the meter off stops the foreground service and disables automatic startup.
+## Read the meter
 
-## Preview builds
+1. Open BytePeek, turn on **Speed meter** and allow notifications.
+2. Keep **Automatic** to switch units every 1,000 bytes, or select a fixed scale under **Icon unit**.
+3. Leave **Show short unit** on for an inline suffix. Turn it off to give the digits more space. A fixed scale works best with the suffix hidden.
 
-GitHub Actions runs JVM tests, assembles the preview APK, checks release lint and builds an unsigned Android App Bundle. Download Ratelet-preview from a successful Android workflow run. The preview has a separate package ending in .debug. Ephemeral runner signing keys can require uninstalling an earlier preview before installation.
+| Icon | Combined traffic |
+| --- | --- |
+| 800B | 800 bytes per second |
+| 6.7K | 6.7 kilobytes per second |
+| 2.5M | 2.5 megabytes per second |
+| 1G | 1 gigabyte per second |
+| 999+ | At least 1,000 in the selected scale |
 
-## Before distribution
+The icon truncates values to fit. The notification shows rates with more precision. Android decides the icon's position and can hide it when the status bar is crowded. BytePeek requests the phone's Google Sans typeface where available and adjusts glyph widths to fit a notification slot.
 
-Choose the final name and application ID, set up private upload signing and secure backups, and verify the release on supported Android versions. Review foreground service declarations, privacy disclosures, accessibility and battery measurements before submitting to a store. The CI bundle is unsigned. No publishing is automated.
+## Where the numbers come from
 
-## Pixel coverage
+BytePeek samples Android's [TrafficStats](https://developer.android.com/reference/android/net/TrafficStats) byte counters about once per second while the display is active. The dashboard and the foreground service share a single sampling loop. Unchanged idle readings skip notification updates. The renderer reuses the last icon while its displayed value stays the same.
 
-The design targets Pixel phones. CI uses Android emulators with display dimensions based on [Google phone specifications](https://support.google.com/pixelphone/answer/7158570) and approximate logical densities. See ci/screens.txt for shared sizes, including foldable cover and inner screens. API 35 runs the full set and API 28 runs a legacy subset. Screenshots are saved for visual review. These checks cover app layout and service state. They cannot certify Pixel firmware, hinge behavior, radio handovers, battery use or the exact position of a notification icon.
+- **Live rates** measure current traffic across device interfaces. Local traffic, VPNs and virtual interfaces can affect the totals. A quiet connection can read zero even on a fast network.
+- **Since reboot** reads system receive and transmit counters when the app opens and during monitoring. These figures can differ from carrier billing or Android's monthly data usage.
+- **Screen-on session** counts traffic sampled while the meter runs with the screen on. Stopping or restarting the service resets this session.
 
-For hardware validation, compare the height of the meter and clock on the home screen. Exercise mobile and Wi-Fi traffic, check both notification rates, cycle each unit, and verify that the foreground service stops when disabled. Before release, test long screen-off periods, reboot, notification denial, large fonts and battery saver on physical phones.
+BytePeek requests no internet access, usage access or location permission. It reads byte counts without inspecting packets. It stores meter preferences on the phone and uses a foreground notification. If monitoring is enabled, the boot receiver attempts to resume it after restart.
+
+## Pixel 10a benchmark
+
+[Preview 0.3.0, commit 16a9bcb](https://github.com/abusayed0206/BytePeek/commit/16a9bcb) · Android 17 · screen on · launcher visible · debug APK · one sample per condition.
+
+| Workload | Elapsed | Process CPU time | One CPU core | End-of-run PSS |
+| --- | ---: | ---: | ---: | ---: |
+| Ordinary background traffic | 30.26 s | 0.12 s | 0.397% | 53.3 MiB |
+| Small periodic traffic stream | 30.21 s | 0.36 s | 1.192% | 57.4 MiB |
+
+The second sample used an external ADB shell ping with a 512-byte payload every half second. [Measurement script](ci/measure.sh) reads process ticks and Android's proportional set size (PSS). To repeat on a connected debug device, enable the meter, return home and run `adb shell sh < ci/measure.sh` from a POSIX shell. These short observations exclude SystemUI and radio costs. They do not measure battery drain, sustained throughput or release performance.
+
+The preview APK was 855,427 bytes. The unsigned, optimized release bundle was 47,098 bytes. The two formats have different packaging and signing overhead.
+
+## Builds and tests
+
+[Verified workflow run](https://github.com/abusayed0206/BytePeek/actions/runs/49172325131) · 17 JVM tests passed · 20 Android 15 display profiles · 2 Android 9 display profiles
+
+[GitHub Actions](.github/workflows/android.yml) builds the app on hosted Linux runners. For a preview, download **BytePeek-preview** from a successful [Android run](https://github.com/abusayed0206/BytePeek/actions/workflows/android.yml). The **verification** artifact contains reports and the unsigned release bundle. Preview signing keys are temporary, so upgrading can require uninstalling an earlier preview and resetting its preferences.
+
+- [JVM tests](app/src/test/java/io/github/abusayed0206/ratelet) cover conversions, hidden and visible suffixes, rounding, saturation, timer drift, unsupported counters and 604,800 simulated intervals with pauses and resets.
+- [Device checks](ci/pixel.py) exercise the meter switch, units, foreground service, screen sleep and wake, and large text. The emulator jobs save screenshots for visual inspection.
+- [Display profiles](ci/screens.txt) group Pixel phones by screen dimensions based on [Google's specifications](https://support.google.com/pixelphone/answer/7158570). API 35 runs 20 profiles, including foldable cover and inner screens. API 28 runs two legacy profiles. Logical densities are approximate. These are geometry checks on emulator images. Only the Pixel 10a was tested on physical hardware.
+
+The project targets Pixel phones without a hardware lock. The preview retains the original package name `io.github.abusayed0206.ratelet.debug`. Public distribution still needs release signing, a final application ID decision, store declarations and longer physical-device checks for power use, reboot and network handovers.
