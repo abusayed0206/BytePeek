@@ -1,30 +1,6 @@
 package io.github.abusayed0206.ratelet
 
 object Rates {
-    // At clock height the Pixel slot holds two digits, or a digit with a
-    // leading decimal point and a small unit. Promote before reaching 100.
-    fun clockIcon(rate: Long, unit: String, suffix: Boolean): String {
-        val bytes = rate.coerceAtLeast(0)
-        val fixed = "bkmg".indexOf(unit).takeIf { unit.length == 1 && it >= 0 }
-        var index = fixed ?: scales.indexOfLast { bytes >= it }.coerceAtLeast(0)
-        if (fixed == null && index < scales.lastIndex && bytes >= scales[index] * 100) index++
-        val scale = scales[index]
-        val number = when {
-            bytes == 0L -> "0"
-            bytes >= scale * 99 -> "99"
-            bytes < scale -> {
-                val tenths = (bytes * 10 + scale / 2) / scale
-                when (tenths) {
-                    0L -> "0"
-                    10L -> "1"
-                    else -> ".$tenths"
-                }
-            }
-            else -> ((bytes + scale / 2) / scale).toString()
-        }
-        return if (suffix && (number.length == 1 || number.startsWith('.'))) number + UNITS[index] else number
-    }
-
     fun icon(rate: Long, unit: String, suffix: Boolean): String {
         val number = compact(rate, unit)
         if (!suffix || number.endsWith("+")) return number

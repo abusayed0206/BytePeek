@@ -186,7 +186,7 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean("clock", true)
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("clock", checked).apply() }
         }, LinearLayout.LayoutParams(-1,-2))
-        label("Clock size rounds the combined rate. Automatic shows 400 B/s as .4K. Two digits hide the unit. Fixed units stop at 99. Turn off Clock size for more precision.", 15, 4)
+        label("Clock size keeps digits at clock height and narrows the font for three digits. The unit is hidden when it does not fit.", 15, 4)
         page.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
             text = "Notification settings"
             isAllCaps = false

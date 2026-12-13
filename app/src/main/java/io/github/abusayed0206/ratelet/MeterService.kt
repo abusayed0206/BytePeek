@@ -10,6 +10,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.SharedPreferences
+import android.content.pm.ApplicationInfo
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
 import android.net.TrafficStats
@@ -20,6 +21,7 @@ import android.os.Looper
 import android.os.PowerManager
 import android.os.SystemClock
 import android.text.format.Formatter
+import java.io.File
 
 class MeterService : Service() {
     private val handler = Handler(Looper.getMainLooper())
@@ -116,18 +118,17 @@ class MeterService : Service() {
             }
             val previous = sampler.reading
             sample()
-            redrawIfChanged(previous)
+            if (fakeRate() != null) notifications.notify(ID, notification()) else redrawIfChanged(previous)
             handler.postDelayed(this, 1000L)
         }
     }
 
     private fun notification(): Notification {
-        val reading = sampler.reading
+        val reading = fakeRate()?.let { Reading(down = it) } ?: sampler.reading
         val unit = preferences.getString("unit", "auto") ?: "auto"
         val suffix = preferences.getBoolean("suffix", true)
         val clock = preferences.getBoolean("clock", true)
-        val compact = if (clock) Rates.clockIcon(reading.combined, unit, suffix)
-            else Rates.icon(reading.combined, unit, suffix)
+        val compact = Rates.icon(reading.combined, unit, suffix)
         val key = "$clock:$compact"
         if (key != iconText) {
             icon = SpeedIcon.render(compact, clock)
@@ -151,6 +152,12 @@ class MeterService : Service() {
         }
         return builder.build()
     }
+
+    // Debuggable builds only: `run-as <pkg> sh -c 'echo 999 > files/fake_rate'` pins the
+    // displayed rate so exact readings can be screenshot-tested over ADB.
+    private fun fakeRate(): Long? =
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) null
+        else File(filesDir, "fake_rate").takeIf { it.exists() }?.readText()?.trim()?.toLongOrNull()
 
     override fun onDestroy() {
         TrafficDisplay.clear()

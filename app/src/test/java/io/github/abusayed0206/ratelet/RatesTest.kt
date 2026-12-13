@@ -6,17 +6,11 @@ import java.math.RoundingMode
 import kotlin.random.Random
 
 class RatesTest {
-    @Test fun clockSizePromotesAndRoundsWithoutAThirdDigit() {
-        assertEquals("0B", Rates.clockIcon(0, "auto", true))
-        assertEquals("99", Rates.clockIcon(99, "auto", true))
-        assertEquals(".1K", Rates.clockIcon(100, "auto", true))
-        assertEquals(".4K", Rates.clockIcon(362, "auto", true))
-        assertEquals("1K", Rates.clockIcon(999, "auto", true))
-        assertEquals("7K", Rates.clockIcon(6800, "auto", true))
-        assertEquals("10", Rates.clockIcon(9500, "auto", true))
-        assertEquals(".4M", Rates.clockIcon(362000, "auto", true))
-        assertEquals(".4", Rates.clockIcon(362000, "auto", false))
-        assertEquals("99", Rates.clockIcon(Long.MAX_VALUE, "b", true))
+    @Test fun iconShowsTheExactReadingUpToThreeDigits() {
+        for ((rate, text) in listOf(0L to "0", 1L to "1", 10L to "10", 362L to "362", 999L to "999",
+                1_500L to "1.5", 15_000L to "15", 999_000L to "999", 1_000_000L to "1")) {
+            assertEquals(text, Rates.compact(rate))
+        }
     }
     @Test fun shortUnitsFollowTheSelectedScale() {
         assertEquals("999B", Rates.icon(999, "auto", true))

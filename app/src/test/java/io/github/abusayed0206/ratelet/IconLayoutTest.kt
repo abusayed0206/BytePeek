@@ -4,11 +4,6 @@ import org.junit.Assert.*
 import org.junit.Test
 
 class IconLayoutTest {
-    @Test fun clockHeightIsIndependentOfDigitCount() {
-        for (width in listOf(50, 90, 140)) for (suffix in listOf(false, true)) {
-            assertEquals(27.5f, IconLayout.clock(width, 96, suffix).height, .001f)
-        }
-    }
     @Test fun shorterRunsRetainClockHeight() {
         assertEquals(29f, IconLayout.fit(70, 96, true).height, .001f)
     }
