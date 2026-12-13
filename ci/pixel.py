@@ -19,13 +19,19 @@ device = u2.connect()
 # waiting for idle and leave an old XML file on disk. Request a live tree.
 device.jsonrpc.setConfigurator({"waitForIdleTimeout": 0})
 
-def tree():
-    for _ in range(4):
+def tree(text='Speed meter', checked=None):
+    deadline = time.monotonic() + 25
+    while time.monotonic() < deadline:
         data = device.dump_hierarchy()
         if '<node' in data:
-            return ET.fromstring(data)
-        time.sleep(1)
-    raise RuntimeError('No UI hierarchy')
+            root = ET.fromstring(data)
+            for n in root.iter('node'):
+                if text.lower() in n.get('text','').lower() and (checked is None or n.get('checked') == checked):
+                    return root
+        time.sleep(.4)
+    (out/'timeout.png').write_bytes(adb('exec-out','screencap','-p'))
+    (out/'timeout.xml').write_text(data)
+    raise RuntimeError(f'Timed out waiting for {text}, checked={checked}')
 
 def find(root, text):
     return next(n for n in root.iter('node') if text.lower() in n.get('text','').lower())
@@ -43,24 +49,27 @@ def start():
 def active():
     return 'isForeground=true' in shell('dumpsys activity services '+pkg)
 
+shell('wm dismiss-keyguard')
 start()
 tap(find(tree(),'Speed meter'))
+root = tree('Speed meter','true')
 time.sleep(2)
 assert active()
-root = tree()
+root = tree('Show short unit','true')
 (out/'dashboard.png').write_bytes(adb('exec-out','screencap','-p'))
 find(root, 'Since reboot')
 find(root, 'Download')
 find(root, 'Upload')
 for expected in ['false','true']:
     tap(find(root, 'Show short unit'))
-    root = tree()
+    root = tree('Show short unit',expected)
     actual = find(root, 'Show short unit').get('checked')
     assert actual == expected, (actual,expected)
     assert active()
 for unit in ['Kilobytes/s','Megabytes/s','Gigabytes/s','Bytes/s','Automatic']:
     tap(find(tree(),'Icon unit'))
-    tap(next(n for n in tree().iter('node') if n.get('text')==unit))
+    tap(next(n for n in tree('Cancel').iter('node') if n.get('text')==unit))
+    tree('Icon unit · '+unit)
     assert active()
 shell('input keyevent KEYCODE_SLEEP')
 time.sleep(3)
@@ -81,7 +90,7 @@ for line in profiles:
     start()
     (out/(models+'.png')).write_bytes(adb('exec-out','screencap','-p'))
     try:
-        root = tree()
+        root = tree('Speed meter','true')
         assert find(root,'Speed meter').get('checked')=='true'
         find(root,'Automatic')
         assert active()
