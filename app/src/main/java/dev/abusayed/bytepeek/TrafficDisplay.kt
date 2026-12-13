@@ -1,4 +1,4 @@
-package io.github.abusayed0206.ratelet
+package dev.abusayed.bytepeek
 
 import android.net.TrafficStats
 

@@ -2,7 +2,7 @@
 # Run in adb shell on a debug build with the meter enabled and launcher visible.
 # The app has no INTERNET permission. Generate traffic separately if desired.
 set -eu
-pkg=io.github.abusayed0206.ratelet.debug
+pkg=dev.abusayed.bytepeek.debug
 pid=$(pidof "$pkg")
 hz=$(getconf CLK_TCK)
 ticks() {

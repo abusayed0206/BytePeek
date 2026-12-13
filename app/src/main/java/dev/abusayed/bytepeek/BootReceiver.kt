@@ -1,4 +1,4 @@
-package io.github.abusayed0206.ratelet
+package dev.abusayed.bytepeek
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -6,11 +6,13 @@ import android.content.Intent
 import android.util.Log
 
 internal fun Context.meterEnabled(): Boolean =
-    getSharedPreferences("ratelet", Context.MODE_PRIVATE).getBoolean("enabled", false)
+    getSharedPreferences("bytepeek", Context.MODE_PRIVATE).getBoolean("enabled", false)
 
 class BootReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
-        if (intent.action != Intent.ACTION_BOOT_COMPLETED || !context.meterEnabled()) return
+        val action = intent.action
+        if (action != Intent.ACTION_BOOT_COMPLETED && action != Intent.ACTION_MY_PACKAGE_REPLACED) return
+        if (!context.meterEnabled()) return
         try {
             context.startForegroundService(Intent(context, MeterService::class.java))
         } catch (error: IllegalStateException) {

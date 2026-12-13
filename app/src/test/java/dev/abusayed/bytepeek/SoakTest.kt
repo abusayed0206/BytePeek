@@ -1,4 +1,4 @@
-package io.github.abusayed0206.ratelet
+package dev.abusayed.bytepeek
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -34,7 +34,7 @@ class SoakTest {
             assertEquals(expected, meter.reading.combined)
             assertEquals(down, meter.reading.downloaded)
             assertEquals(up, meter.reading.uploaded)
-            if (i % 50 == 0) assertTrue(Rates.compact(expected).length in 1..4)
+            if (i % 50 == 0) assertTrue(Rates.icon(expected).length in 2..4)
         }
     }
 }

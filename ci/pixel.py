@@ -9,8 +9,8 @@ def shell(command):
     return adb('shell', command).decode().strip()
 
 assert shell('getprop ro.kernel.qemu') == '1'
-pkg = 'io.github.abusayed0206.ratelet.debug'
-activity = pkg + '/io.github.abusayed0206.ratelet.MainActivity'
+pkg = 'dev.abusayed.bytepeek.debug'
+activity = pkg + '/dev.abusayed.bytepeek.MainActivity'
 out = pathlib.Path('screens')
 out.mkdir(exist_ok=True)
 shell('wm size 1080x2424')
@@ -64,22 +64,10 @@ tap(find(tree(),'Speed meter'))
 root = tree('Speed meter','true')
 time.sleep(2)
 assert active()
-root = tree('Show short unit','true')
 (out/'dashboard.png').write_bytes(adb('exec-out','screencap','-p'))
 find(root, 'Since reboot')
 find(root, 'Download')
 find(root, 'Upload')
-for expected in ['false','true']:
-    tap(find(root, 'Show short unit'))
-    root = tree('Show short unit',expected)
-    actual = find(root, 'Show short unit').get('checked')
-    assert actual == expected, (actual,expected)
-    assert active()
-for unit in ['Kilobytes/s','Megabytes/s','Gigabytes/s','Bytes/s','Automatic']:
-    tap(find(tree(),'Icon unit'))
-    tap(next(n for n in tree('Cancel').iter('node') if n.get('text')==unit))
-    tree('Icon unit · '+unit)
-    assert active()
 shell('input keyevent KEYCODE_SLEEP')
 time.sleep(3)
 shell('input keyevent KEYCODE_WAKEUP')

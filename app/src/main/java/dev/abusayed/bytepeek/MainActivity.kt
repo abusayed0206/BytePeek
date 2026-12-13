@@ -1,8 +1,7 @@
-package io.github.abusayed0206.ratelet
+package dev.abusayed.bytepeek
 
 import android.Manifest
 import android.app.Activity
-import android.app.AlertDialog
 import android.app.NotificationManager
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -27,7 +26,7 @@ import android.widget.TextView
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
-    private val prefs by lazy { getSharedPreferences("ratelet", MODE_PRIVATE) }
+    private val prefs by lazy { getSharedPreferences("bytepeek", MODE_PRIVATE) }
     private lateinit var meter: Switch
     private lateinit var status: TextView
     private lateinit var down: TextView
@@ -138,55 +137,7 @@ class MainActivity : Activity() {
         }
         page.addView(meter, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(30) })
         status = label("", 15, 12)
-        val units = linkedMapOf(
-            "auto" to "Automatic",
-            "b" to "Bytes/s",
-            "k" to "Kilobytes/s",
-            "m" to "Megabytes/s",
-            "g" to "Gigabytes/s"
-        )
-        val choices = units.values.toTypedArray()
-        var selected = units.keys.indexOf(prefs.getString("unit", "auto") ?: "auto").coerceAtLeast(0)
-        page.addView(Button(this).apply {
-            text = "Icon unit · ${choices[selected]}"
-            isAllCaps = false
-            textSize = 17f
-            setTextColor(accent)
-            minimumHeight = dp(52)
-            background = GradientDrawable().apply {
-                cornerRadius = dp(16).toFloat()
-                setStroke(dp(1), accent)
-            }
-            setOnClickListener {
-                AlertDialog.Builder(this@MainActivity)
-                    .setTitle("Icon unit")
-                    .setSingleChoiceItems(choices, selected) { dialog, index ->
-                        selected = index
-                        prefs.edit().putString("unit", units.keys.elementAt(index)).apply()
-                        text = "Icon unit · ${choices[index]}"
-                        dialog.dismiss()
-                    }
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show()
-            }
-        }, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(24) })
-        page.addView(Switch(this).apply {
-            text = "Show short unit"
-            textSize = 17f
-            setTextColor(ink)
-            minimumHeight = dp(52)
-            isChecked = prefs.getBoolean("suffix", true)
-            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("suffix", checked).apply() }
-        }, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(12) })
-        page.addView(Switch(this).apply {
-            text = "Clock size"
-            textSize = 17f
-            setTextColor(ink)
-            minimumHeight = dp(52)
-            isChecked = prefs.getBoolean("clock", true)
-            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("clock", checked).apply() }
-        }, LinearLayout.LayoutParams(-1,-2))
-        label("Clock size keeps digits at clock height and narrows the font for three digits. The unit is hidden when it does not fit.", 15, 4)
+        label("The icon shows combined download and upload speed in whole B, K, M or G per second, at the clock's size.", 15, 20)
         page.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
             text = "Notification settings"
             isAllCaps = false
@@ -230,6 +181,8 @@ class MainActivity : Activity() {
         super.onResume()
         TrafficDisplay.observer = display
         display(TrafficDisplay.last, TrafficStats.getTotalRxBytes(), TrafficStats.getTotalTxBytes())
+        // Self-heal: restart the meter if the system stopped it (restricted battery, crash, update).
+        if (meterEnabled() && canNotify()) startForegroundService(Intent(this, MeterService::class.java))
         refresh()
     }
 

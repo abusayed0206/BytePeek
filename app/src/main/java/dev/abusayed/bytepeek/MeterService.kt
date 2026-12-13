@@ -1,4 +1,4 @@
-package io.github.abusayed0206.ratelet
+package dev.abusayed.bytepeek
 
 import android.app.Notification
 import android.app.NotificationChannel
@@ -9,7 +9,6 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
-import android.content.SharedPreferences
 import android.content.pm.ApplicationInfo
 import android.content.pm.ServiceInfo
 import android.graphics.drawable.Icon
@@ -37,11 +36,8 @@ class MeterService : Service() {
     private var running = false
     private var sampling = false
     private val sampler = TrafficSampler()
-    private val preferences by lazy { getSharedPreferences("ratelet", Context.MODE_PRIVATE) }
-    private val unitListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (running && (key == "unit" || key == "suffix" || key == "clock" || key == null)) notifications.notify(ID, notification())
-    }
     private var iconText: String? = null
+    private var posted = 0L
     private lateinit var icon: Icon
 
     private val screenReceiver = object : BroadcastReceiver() {
@@ -77,7 +73,6 @@ class MeterService : Service() {
                 addAction(Intent.ACTION_SCREEN_OFF)
             })
             running = true
-            preferences.registerOnSharedPreferenceChangeListener(unitListener)
         }
         syncScreen()
         return START_STICKY
@@ -106,8 +101,11 @@ class MeterService : Service() {
         TrafficDisplay.update(sampler.reading, rx, tx)
     }
 
+    // Post when the icon text changes; refresh the shade's rates and totals at most every 5 s.
     private fun redrawIfChanged(previous: Reading) {
-        if (previous != sampler.reading) notifications.notify(ID, notification())
+        val label = Rates.icon(fakeRate() ?: sampler.reading.combined)
+        val due = SystemClock.elapsedRealtime() - posted >= 5000L && previous != sampler.reading
+        if (label != iconText || due) notifications.notify(ID, notification())
     }
 
     private val tick = object : Runnable {
@@ -118,22 +116,19 @@ class MeterService : Service() {
             }
             val previous = sampler.reading
             sample()
-            if (fakeRate() != null) notifications.notify(ID, notification()) else redrawIfChanged(previous)
+            redrawIfChanged(previous)
             handler.postDelayed(this, 1000L)
         }
     }
 
     private fun notification(): Notification {
         val reading = fakeRate()?.let { Reading(down = it) } ?: sampler.reading
-        val unit = preferences.getString("unit", "auto") ?: "auto"
-        val suffix = preferences.getBoolean("suffix", true)
-        val clock = preferences.getBoolean("clock", true)
-        val compact = Rates.icon(reading.combined, unit, suffix)
-        val key = "$clock:$compact"
-        if (key != iconText) {
-            icon = SpeedIcon.render(compact, clock)
-            iconText = key
+        val label = Rates.icon(reading.combined)
+        if (label != iconText) {
+            icon = SpeedIcon.render(label)
+            iconText = label
         }
+        posted = SystemClock.elapsedRealtime()
         val received = Formatter.formatFileSize(this, reading.downloaded)
         val sent = Formatter.formatFileSize(this, reading.uploaded)
         val details = "Screen-on session\nDownloaded $received · Uploaded $sent"
@@ -164,7 +159,6 @@ class MeterService : Service() {
         handler.removeCallbacks(tick)
         if (running) {
             running = false
-            preferences.unregisterOnSharedPreferenceChangeListener(unitListener)
             unregisterReceiver(screenReceiver)
         }
         stopForeground(STOP_FOREGROUND_REMOVE)

@@ -1,4 +1,4 @@
-package io.github.abusayed0206.ratelet
+package dev.abusayed.bytepeek
 
 import org.junit.Assert.assertEquals
 import org.junit.Test
