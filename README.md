@@ -18,15 +18,16 @@ The status bar and notification are separate crops from a physical Pixel 10a run
 ## Read the meter
 
 1. Open BytePeek, turn on **Speed meter** and allow notifications.
-2. Leave **Clock size** on for tall, rounded digits. **Automatic** changes scale early to avoid three-digit readings. Two digits use the full slot and hide the suffix. With a fixed unit the display stops at 99.
+2. Leave **Clock size** on for digits at clock height. The reading is never rounded to fit: three digits switch Google Sans Flex to a narrower width. The suffix appears when it fits and is hidden otherwise.
 3. Turn off **Clock size** for more precision. This fits the whole reading proportionally, so longer numbers appear smaller. **Show short unit** controls the inline suffix when space permits.
 
 | Combined traffic | Clock size, Automatic | Detailed, Automatic |
 | --- | --- | --- |
-| 362 B/s | .4K | 362B |
-| 6.7 KB/s | 7K | 6.7K |
-| 24 KB/s | 24 | 24K |
-| 2.5 MB/s | 3M | 2.5M |
+| 10 B/s | 10B | 10B |
+| 362 B/s | 362 | 362B |
+| 6.7 KB/s | 6.7 | 6.7K |
+| 24 KB/s | 24K | 24K |
+| 2.5 MB/s | 2.5 | 2.5M |
 
 The notification keeps both rates labeled at higher precision. Android decides the icon's position and can hide it when the status bar is crowded. BytePeek requests Google Sans where available. Clock size is calibrated on the Pixel 10a. Wider digit pairs may still need a small width adjustment to fit Android's notification slot.
 
