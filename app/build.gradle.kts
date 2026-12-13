@@ -13,6 +13,10 @@ android {
         versionCode = 1
         versionName = "1.0.0"
     }
+    // Public debug key (standard android/androiddebugkey) so every CI preview installs as an update.
+    signingConfigs {
+        getByName("debug") { storeFile = file("debug.keystore") }
+    }
     buildTypes {
         debug { applicationIdSuffix = ".debug" }
         release {
