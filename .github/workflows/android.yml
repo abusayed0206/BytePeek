@@ -48,6 +48,7 @@ jobs:
         with:
           name: BytePeek-preview
       - run: sudo chmod 666 /dev/kvm
+      - run: python3 -m pip install uiautomator2==3.2.10
       - uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: ${{ matrix.api }}

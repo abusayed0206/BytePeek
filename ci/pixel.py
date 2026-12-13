@@ -1,5 +1,6 @@
 """GitHub-hosted disposable emulator only. Geometry proxies, not Pixel firmware."""
 import pathlib, re, subprocess, sys, time, xml.etree.ElementTree as ET
+import uiautomator2 as u2
 
 def adb(*args):
     return subprocess.check_output(['adb', *map(str, args)], timeout=45)
@@ -13,12 +14,15 @@ activity = pkg + '/io.github.abusayed0206.ratelet.MainActivity'
 out = pathlib.Path('screens')
 out.mkdir(exist_ok=True)
 adb('install', '-g', 'app-debug.apk')
+device = u2.connect()
+# The dashboard refreshes once per second. Shell uiautomator dump can time out
+# waiting for idle and leave an old XML file on disk. Request a live tree.
+device.jsonrpc.setConfigurator({"waitForIdleTimeout": 0})
 
 def tree():
     for _ in range(4):
-        shell('uiautomator dump /sdcard/view.xml')
-        data = shell('cat /sdcard/view.xml')
-        if '<hierarchy' in data:
+        data = device.dump_hierarchy()
+        if '<node' in data:
             return ET.fromstring(data)
         time.sleep(1)
     raise RuntimeError('No UI hierarchy')
@@ -44,13 +48,15 @@ tap(find(tree(),'Speed meter'))
 time.sleep(2)
 assert active()
 root = tree()
+(out/'dashboard.png').write_bytes(adb('exec-out','screencap','-p'))
 find(root, 'Since reboot')
 find(root, 'Download')
 find(root, 'Upload')
 for expected in ['false','true']:
     tap(find(root, 'Show short unit'))
     root = tree()
-    assert find(root, 'Show short unit').get('checked') == expected
+    actual = find(root, 'Show short unit').get('checked')
+    assert actual == expected, (actual,expected)
     assert active()
 for unit in ['Kilobytes/s','Megabytes/s','Gigabytes/s','Bytes/s','Automatic']:
     tap(find(tree(),'Icon unit'))
