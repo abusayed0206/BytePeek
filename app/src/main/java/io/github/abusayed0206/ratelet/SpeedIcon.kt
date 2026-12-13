@@ -24,7 +24,7 @@ object SpeedIcon {
             color = Color.WHITE
             typeface = face
             textSize = 128f
-            fontFeatureSettings = "tnum"
+            fontFeatureSettings = if (clock) "pnum" else "tnum"
         }
         val suffix = label.last().isLetter()
         val number = if (suffix) label.dropLast(1) else label
@@ -40,7 +40,8 @@ object SpeedIcon {
             maxOf(reference.height(), bounds.height()), suffix
         )
         canvas.save()
-        canvas.translate(layout.centerX, 18.5f)
+        val centerY = if (clock) 18.1f else 18.5f
+        canvas.translate(layout.centerX, centerY)
         canvas.scale(layout.scale, if (clock) layout.height / bounds.height() else layout.scale)
         canvas.drawText(number, -bounds.exactCenterX(), -bounds.exactCenterY(), paint)
         canvas.restore()
@@ -48,7 +49,7 @@ object SpeedIcon {
             val unit = label.takeLast(1)
             paint.getTextBounds(unit, 0, 1, bounds)
             val scale = minOf(8.5f / bounds.width(), 12f / bounds.height())
-            canvas.translate(34f, 18.5f + layout.height / 2f)
+            canvas.translate(34f, centerY + layout.height / 2f)
             canvas.scale(scale, scale)
             canvas.drawText(unit, -bounds.exactCenterX(), -bounds.bottom.toFloat(), paint)
         }
