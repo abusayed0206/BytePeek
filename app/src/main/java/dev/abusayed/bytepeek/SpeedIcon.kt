@@ -19,11 +19,15 @@ object SpeedIcon {
     private const val GAP = 1f
     private const val SUPERSAMPLE = 4
 
-    private val paint by lazy {
-        Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = Color.WHITE
-            typeface = Typeface.create("google-sans-flex", Typeface.NORMAL)
-        }
+    private val flex by lazy { Typeface.create("google-sans-flex", Typeface.NORMAL) }
+    // Each fontVariationSettings call builds a new native Typeface; create one Paint per width
+    // step once (16 at most, usually 2-3) instead of up to 16 per render.
+    private val paints = arrayOfNulls<Paint>(16)
+    private fun paintFor(wdth: Int): Paint = paints[(wdth - 25) / 5] ?: Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = Color.WHITE
+        typeface = flex
+        fontVariationSettings = "'wght' $CLOCK_WEIGHT, 'wdth' $wdth"
+        paints[(wdth - 25) / 5] = this
     }
     private val ink = Rect()
     private val unitInk = Rect()
@@ -38,8 +42,9 @@ object SpeedIcon {
         // Keep the clock's height and glyphs; narrow the design only as far as needed to fit.
         var wdth = 100
         var width: Float
+        var paint: Paint
         while (true) {
-            paint.fontVariationSettings = "'wght' $CLOCK_WEIGHT, 'wdth' $wdth"
+            paint = paintFor(wdth)
             paint.textSize = UNIT_SIZE
             paint.getTextBounds(unit, 0, 1, unitInk)
             paint.textSize = CLOCK_SIZE
