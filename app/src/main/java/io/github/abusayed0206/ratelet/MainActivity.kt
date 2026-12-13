@@ -1,0 +1,155 @@
+package io.github.abusayed0206.ratelet
+
+import android.Manifest
+import android.app.Activity
+import android.app.NotificationManager
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
+import android.graphics.Color
+import android.graphics.Typeface
+import android.graphics.drawable.GradientDrawable
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.provider.Settings
+import android.view.Gravity
+import android.view.View
+import android.widget.Button
+import android.widget.ImageView
+import android.widget.LinearLayout
+import android.widget.ScrollView
+import android.widget.Switch
+import android.widget.TextView
+import kotlin.math.roundToInt
+
+class MainActivity : Activity() {
+    private val prefs by lazy { getSharedPreferences("ratelet", MODE_PRIVATE) }
+    private lateinit var meter: Switch
+    private lateinit var status: TextView
+
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        actionBar?.hide()
+        val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+            Configuration.UI_MODE_NIGHT_YES
+        fun tone(light: String, night: String) = Color.parseColor(if (dark) night else light)
+        val paper = tone("#F7FAF9", "#101817")
+        val ink = tone("#132B28", "#EFFAF6")
+        val muted = tone("#49635E", "#A9C3BD")
+        val accent = tone("#006854", "#79F5C9")
+
+        val page = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(24), dp(40), dp(24), dp(32))
+        }
+        fun label(copy: String, size: Int, top: Int, bold: Boolean = false) =
+            TextView(this).apply {
+                text = copy
+                textSize = size.toFloat()
+                setTextColor(if (bold) ink else muted)
+                if (bold) setTypeface(typeface, Typeface.BOLD)
+                setLineSpacing(0f, 1.15f)
+                setPadding(0, dp(top), 0, 0)
+                page.addView(this)
+            }
+
+        page.addView(ImageView(this).apply {
+            setImageResource(R.drawable.ic_launcher)
+        }, dp(54), dp(54))
+        label("Ratelet", 34, 16, true)
+        label("See your combined download and upload speed in the status bar.", 17, 6)
+
+        meter = Switch(this).apply {
+            text = "Speed meter"
+            textSize = 19f
+            setTextColor(ink)
+            setTypeface(typeface, Typeface.BOLD)
+            switchPadding = dp(12)
+            setPadding(dp(20), dp(18), dp(20), dp(18))
+            background = GradientDrawable().apply {
+                cornerRadius = dp(20).toFloat()
+                setColor(tone("#DCF3EB", "#193B34"))
+            }
+            setOnClickListener {
+                when {
+                    !isChecked -> setMeter(false)
+                    Build.VERSION.SDK_INT >= 33 &&
+                        checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) !=
+                        PackageManager.PERMISSION_GRANTED -> {
+                        isChecked = false
+                        requestPermissions(arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
+                    }
+                    canNotify() -> setMeter(true)
+                    else -> {
+                        isChecked = false
+                        openSettings()
+                    }
+                }
+            }
+        }
+        page.addView(meter, LinearLayout.LayoutParams(-1, -2).apply { topMargin = dp(30) })
+        status = label("", 15, 12)
+        label("Reading the icon", 19, 34, true)
+        label("B, K, M and G mean bytes, kilobytes, megabytes and gigabytes per second. Each step is 1,000 times larger.", 16, 8)
+        label("2.5 M  =  2,500,000 bytes per second", 15, 12, true).setTextColor(accent)
+        page.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
+            text = "Notification settings"
+            isAllCaps = false
+            setTextColor(accent)
+            setOnClickListener { openSettings() }
+        }, LinearLayout.LayoutParams(-2, -2).apply { topMargin = dp(24) })
+
+        setContentView(ScrollView(this).apply {
+            setBackgroundColor(paper)
+            fitsSystemWindows = true
+            addView(page, android.widget.FrameLayout.LayoutParams(
+                minOf(resources.displayMetrics.widthPixels, dp(560)), -2, Gravity.CENTER_HORIZONTAL
+            ))
+        })
+        if (Build.VERSION.SDK_INT >= 30) {
+            val lightBars = android.view.WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS or
+                android.view.WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+            window.insetsController?.setSystemBarsAppearance(if (dark) 0 else lightBars, lightBars)
+        }
+    }
+
+    private fun canNotify() = getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+
+    private fun setMeter(enabled: Boolean) {
+        prefs.edit().putBoolean("enabled", enabled).apply()
+        val service = Intent(this, MeterService::class.java)
+        if (enabled) startForegroundService(service) else stopService(service)
+        refresh()
+    }
+
+    private fun refresh() {
+        meter.isChecked = prefs.getBoolean("enabled", false)
+        status.text = when {
+            !canNotify() -> "Allow notifications to show the speed icon."
+            meter.isChecked -> "On · Check the notification for more detail."
+            else -> "Off · Turn on the meter to show the speed icon."
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refresh()
+    }
+
+    override fun onRequestPermissionsResult(code: Int, permissions: Array<out String>, results: IntArray) {
+        super.onRequestPermissionsResult(code, permissions, results)
+        if (code != 1) return
+        if (results.firstOrNull() == PackageManager.PERMISSION_GRANTED) setMeter(true)
+        else refresh()
+    }
+
+    private fun openSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, packageName)
+        if (intent.resolveActivity(packageManager) != null) startActivity(intent)
+        else startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:$packageName")))
+    }
+}
