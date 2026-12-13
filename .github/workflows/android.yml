@@ -1,9 +1,21 @@
 name: Android
-on: [push, workflow_dispatch]
+on:
+  push:
+    paths:
+      - 'app/**'
+      - '*.gradle.kts'
+      - 'gradle.properties'
+      - '.github/workflows/android.yml'
+  workflow_dispatch:
+    inputs:
+      pre_release:
+        description: Run full pre-release checks and build the unsigned bundle
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
-  verify:
+  preview:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -18,22 +30,24 @@ jobs:
         with:
           gradle-version: '8.11.1'
           cache-read-only: false
-      - run: gradle :app:testDebugUnitTest :app:assembleDebug --console=plain
+      - run: gradle :app:assembleDebug --console=plain
       - uses: actions/upload-artifact@v6
         with:
           name: BytePeek-preview
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
-      - run: gradle :app:lintRelease :app:bundleRelease --console=plain
+      - if: github.event_name == 'workflow_dispatch' && inputs.pre_release
+        run: gradle :app:testDebugUnitTest :app:lintRelease :app:bundleRelease --console=plain
       - uses: actions/upload-artifact@v6
-        if: always()
+        if: always() && github.event_name == 'workflow_dispatch' && inputs.pre_release
         with:
           name: verification
           path: |
             app/build/reports/
             app/build/outputs/bundle/release/*.aab
   displays:
-    needs: verify
+    needs: preview
+    if: github.event_name == 'workflow_dispatch' && inputs.pre_release
     runs-on: ubuntu-latest
     timeout-minutes: 18
     strategy:
