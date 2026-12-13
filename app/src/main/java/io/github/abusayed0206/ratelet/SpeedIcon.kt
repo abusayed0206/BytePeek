@@ -27,10 +27,12 @@ object SpeedIcon {
         val width = glyphs.sumOf { it.width() }
         val top = glyphs.minOf { it.top }
         val bottom = glyphs.maxOf { it.bottom }
-        val sy = 27f / (bottom - top)
+        // Pixel 10a SystemUI downsamples the ink by about one pixel.
+        // Keep the baseline while extending the top to match the clock.
+        val sy = 29f / (bottom - top)
         val sx = minOf(sy, (37f - gaps) / width)
         var left = (39f - width * sx - gaps) / 2
-        val baseline = 19.5f - (top + bottom) * sy / 2
+        val baseline = 18.5f - (top + bottom) * sy / 2
         glyphs.forEachIndexed { i, bounds ->
             canvas.save()
             canvas.translate(left - bounds.left * sx, baseline)
