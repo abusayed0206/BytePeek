@@ -125,7 +125,7 @@ class MeterService : Service() {
         val reading = fakeRate()?.let { Reading(down = it) } ?: sampler.reading
         val label = Rates.icon(reading.combined)
         if (label != iconText) {
-            icon = SpeedIcon.render(label)
+            icon = SpeedIcon.render(label, resources.displayMetrics)
             iconText = label
         }
         posted = SystemClock.elapsedRealtime()
