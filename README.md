@@ -6,7 +6,7 @@
 
 BytePeek shows the current download and upload rate as a single number beside the clock. Swipe down to see the two directions separately. Open the app to see how much data the phone has transferred since reboot.
 
-![Pixel 10a status bar showing 832B beside the clock](docs/screens/status.png)
+![Pixel 10a status bar with Clock size enabled](docs/screens/status.png)
 
 <table>
 <tr><th>Dashboard</th><th>Expanded notification</th></tr>
@@ -18,18 +18,17 @@ The status bar and notification are separate crops from a physical Pixel 10a run
 ## Read the meter
 
 1. Open BytePeek, turn on **Speed meter** and allow notifications.
-2. Keep **Automatic** to switch units every 1,000 bytes, or select a fixed scale under **Icon unit**.
-3. Leave **Show short unit** on for an inline suffix. Turn it off to give the digits more space. A fixed scale works best with the suffix hidden.
+2. Leave **Clock size** on for tall, rounded digits. **Automatic** changes scale early to avoid three-digit readings. Two digits use the full slot and hide the suffix. With a fixed unit the display stops at 99.
+3. Turn off **Clock size** for more precision. This fits the whole reading proportionally, so longer numbers appear smaller. **Show short unit** controls the inline suffix when space permits.
 
-| Icon | Combined traffic |
-| --- | --- |
-| 800B | 800 bytes per second |
-| 6.7K | 6.7 kilobytes per second |
-| 2.5M | 2.5 megabytes per second |
-| 1G | 1 gigabyte per second |
-| 999+ | At least 1,000 in the selected scale |
+| Combined traffic | Clock size, Automatic | Detailed, Automatic |
+| --- | --- | --- |
+| 362 B/s | .4K | 362B |
+| 6.7 KB/s | 7K | 6.7K |
+| 24 KB/s | 24 | 24K |
+| 2.5 MB/s | 3M | 2.5M |
 
-The icon truncates values to fit. The notification shows rates with more precision. Android decides the icon's position and can hide it when the status bar is crowded. BytePeek requests the phone's Google Sans typeface where available and scales the whole number proportionally. Three digits appear smaller than one or two. Hide the unit for more space.
+The notification keeps both rates labeled at higher precision. Android decides the icon's position and can hide it when the status bar is crowded. BytePeek requests Google Sans where available. Clock size is calibrated on the Pixel 10a. Wider digit pairs may still need a small width adjustment to fit Android's notification slot.
 
 ## Where the numbers come from
 
