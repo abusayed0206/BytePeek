@@ -26,7 +26,7 @@ import android.widget.TextView
 import kotlin.math.roundToInt
 
 class MainActivity : Activity() {
-    private val prefs by lazy { getSharedPreferences("bytepeek", MODE_PRIVATE) }
+    private val prefs by lazy { prefs() }
     private lateinit var meter: Switch
     private lateinit var status: TextView
     private lateinit var down: TextView
