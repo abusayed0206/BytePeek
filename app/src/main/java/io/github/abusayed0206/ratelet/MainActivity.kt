@@ -178,7 +178,15 @@ class MainActivity : Activity() {
             isChecked = prefs.getBoolean("suffix", true)
             setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("suffix", checked).apply() }
         }, LinearLayout.LayoutParams(-1,-2).apply { topMargin = dp(12) })
-        label("For larger digits, pick a fixed unit and turn off the short unit. The icon shows download and upload combined.", 15, 4)
+        page.addView(Switch(this).apply {
+            text = "Clock size"
+            textSize = 17f
+            setTextColor(ink)
+            minimumHeight = dp(52)
+            isChecked = prefs.getBoolean("clock", true)
+            setOnCheckedChangeListener { _, checked -> prefs.edit().putBoolean("clock", checked).apply() }
+        }, LinearLayout.LayoutParams(-1,-2))
+        label("Clock size rounds the combined rate. Automatic shows 400 B/s as .4K. Two digits hide the unit. Fixed units stop at 99. Turn off Clock size for more precision.", 15, 4)
         page.addView(Button(this, null, android.R.attr.borderlessButtonStyle).apply {
             text = "Notification settings"
             isAllCaps = false

@@ -15,7 +15,7 @@ object SpeedIcon {
         else Typeface.create(base, Typeface.BOLD)
     }
 
-    fun render(label: String): Icon {
+    fun render(label: String, clock: Boolean): Icon {
         // Supersample the 39 px layout to preserve fractional edges.
         val bitmap = Bitmap.createBitmap(156, 156, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -35,13 +35,13 @@ object SpeedIcon {
         val template = number.map { if (it.isDigit()) '8' else it }.joinToString("")
         val reference = Rect()
         paint.getTextBounds(template, 0, template.length, reference)
-        val layout = IconLayout.fit(
+        val layout = if (clock) IconLayout.clock(bounds.width(), bounds.height(), suffix) else IconLayout.fit(
             maxOf(reference.width(), bounds.width()),
             maxOf(reference.height(), bounds.height()), suffix
         )
         canvas.save()
         canvas.translate(layout.centerX, 18.5f)
-        canvas.scale(layout.scale, layout.scale)
+        canvas.scale(layout.scale, if (clock) layout.height / bounds.height() else layout.scale)
         canvas.drawText(number, -bounds.exactCenterX(), -bounds.exactCenterY(), paint)
         canvas.restore()
         if (suffix) {

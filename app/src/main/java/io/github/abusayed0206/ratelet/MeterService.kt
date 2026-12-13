@@ -37,7 +37,7 @@ class MeterService : Service() {
     private val sampler = TrafficSampler()
     private val preferences by lazy { getSharedPreferences("ratelet", Context.MODE_PRIVATE) }
     private val unitListener = SharedPreferences.OnSharedPreferenceChangeListener { _, key ->
-        if (running && (key == "unit" || key == "suffix" || key == null)) notifications.notify(ID, notification())
+        if (running && (key == "unit" || key == "suffix" || key == "clock" || key == null)) notifications.notify(ID, notification())
     }
     private var iconText: String? = null
     private lateinit var icon: Icon
@@ -124,10 +124,14 @@ class MeterService : Service() {
     private fun notification(): Notification {
         val reading = sampler.reading
         val unit = preferences.getString("unit", "auto") ?: "auto"
-        val compact = Rates.icon(reading.combined, unit, preferences.getBoolean("suffix", true))
-        if (compact != iconText) {
-            icon = SpeedIcon.render(compact)
-            iconText = compact
+        val suffix = preferences.getBoolean("suffix", true)
+        val clock = preferences.getBoolean("clock", true)
+        val compact = if (clock) Rates.clockIcon(reading.combined, unit, suffix)
+            else Rates.icon(reading.combined, unit, suffix)
+        val key = "$clock:$compact"
+        if (key != iconText) {
+            icon = SpeedIcon.render(compact, clock)
+            iconText = key
         }
         val received = Formatter.formatFileSize(this, reading.downloaded)
         val sent = Formatter.formatFileSize(this, reading.uploaded)
