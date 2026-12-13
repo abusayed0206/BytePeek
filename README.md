@@ -1,67 +1,72 @@
 # BytePeek
 
-**Network speed monitor for Pixel Phone**
+BytePeek shows combined download and upload speed beside the Android status-bar clock.
 
-[![Android checks](https://github.com/abusayed0206/BytePeek/actions/workflows/android.yml/badge.svg)](https://github.com/abusayed0206/BytePeek/actions/workflows/android.yml)
+![Pixel 10a status bar showing 2K beside the clock](docs/screens/status.png)
 
-BytePeek shows the current download and upload rate as a single number beside the clock. Swipe down to see the two directions separately. Open the app to see how much data the phone has transferred since reboot.
+## Features
 
-![Pixel 10a status bar with Clock size enabled](docs/screens/status.png)
+Open BytePeek, turn on **Speed meter** and allow notifications.
 
-<table>
-<tr><th>Dashboard</th><th>Expanded notification</th></tr>
-<tr><td width="43%" valign="top"><img src="docs/screens/dashboard.png" alt="BytePeek settings with live traffic and since-reboot counters" width="320"></td><td valign="top"><img src="docs/screens/notification.png" alt="BytePeek notification reporting 3.43 KB/s in each direction and screen-on totals" width="460"></td></tr>
-</table>
+- The [dashboard](docs/screens/dashboard.png) shows live rates and data transferred since reboot.
+- The [expanded notification](docs/screens/notification.png) shows download and upload rates separately, plus screen-on session totals. Rates use whole B/s below 1 KB/s and two decimal places otherwise.
+- The meter reads Android's `TrafficStats` counters about once per second while the screen is on. It reposts the notification when the icon text changes. Other detail changes trigger at most one update every five seconds.
 
-The status bar and notification are separate crops from a physical Pixel 10a running Android 17. The dashboard comes from an Android emulator with Pixel 10a display dimensions.
+## How the icon works
 
-## Read the meter
+The icon shows one to three whole digits and an automatic unit. `B`, `K`, `M` and `G` mean bytes, kilobytes, megabytes and gigabytes per second, in steps of 1,000. BytePeek rounds to the nearest whole number and switches units when rounding reaches 1,000. For example, 1.5 KB/s displays as `2K` and 999.5 KB/s as `1M`.
 
-1. Open BytePeek, turn on **Speed meter** and allow notifications.
-2. Leave **Clock size** on for digits at clock height. The reading is never rounded to fit: three digits switch Google Sans Flex to a narrower width. The suffix appears when it fits and is hidden otherwise.
-3. Turn off **Clock size** for more precision. This fits the whole reading proportionally, so longer numbers appear smaller. **Show short unit** controls the inline suffix when space permits.
+![Labeled status-bar readings from 0 B/s to 1.2 GB/s](docs/screens/status-sweep.png)
 
-| Combined traffic | Clock size, Automatic | Detailed, Automatic |
-| --- | --- | --- |
-| 10 B/s | 10B | 10B |
-| 362 B/s | 362 | 362B |
-| 6.7 KB/s | 6.7 | 6.7K |
-| 24 KB/s | 24K | 24K |
-| 2.5 MB/s | 2.5 | 2.5M |
+On the Pixel 10a, BytePeek uses Google Sans Flex at about 37.5 px and weight 550. The digits occupy the same rows as the clock digits (27 px for flat digits, 28 px for round ones). Single digits matched the clock's width exactly, with `0` measuring 21 px and `1` measuring 11 px.
 
-The notification keeps both rates labeled at higher precision. Android decides the icon's position and can hide it when the status bar is crowded. BytePeek requests Google Sans where available. Clock size is calibrated on the Pixel 10a. Wider digit pairs may still need a small width adjustment to fit Android's notification slot.
+To fit two or three digits and a unit in the 39 px square, BytePeek narrows the font's width axis as needed. It also compresses three-digit readings horizontally if necessary.
 
-## Where the numbers come from
+## Reliability
 
-BytePeek samples Android's [TrafficStats](https://developer.android.com/reference/android/net/TrafficStats) byte counters about once per second while the display is active. The dashboard and the foreground service share a single sampling loop. Unchanged idle readings skip notification updates. The renderer reuses the last icon while its displayed value stays the same.
+Tests on a Pixel 10a running Android 16 on 2026-12-14 confirmed that the enabled meter resumed in three cases.
 
-- **Live rates** measure current traffic across device interfaces. Local traffic, VPNs and virtual interfaces can affect the totals. A quiet connection can read zero even on a fast network.
-- **Since reboot** reads system receive and transmit counters when the app opens and during monitoring. These figures can differ from carrier billing or Android's monthly data usage.
-- **Screen-on session** counts traffic sampled while the meter runs with the screen on. Stopping or restarting the service resets this session.
+- After an in-place update, `MY_PACKAGE_REPLACED` restarted the meter.
+- After the process was killed, Android restarted it within five seconds.
+- After a reboot, the meter started [before the first unlock](docs/screens/lockscreen-after-reboot.png). Direct Boot lets it read settings from device-protected storage.
 
-BytePeek requests no internet access, usage access or location permission. It reads byte counts without inspecting packets. It stores meter preferences on the phone and uses a foreground notification. If monitoring is enabled, the boot receiver attempts to resume it after restart.
+Opening BytePeek also restarts a stopped meter if it remains enabled and notifications are allowed.
 
-## Pixel 10a benchmark
+## Memory and battery
 
-[Preview 0.3.0, commit 16a9bcb](https://github.com/abusayed0206/BytePeek/commit/16a9bcb) · Android 17 · screen on · launcher visible · debug APK · one sample per condition.
+The debug build ran for 200 seconds on the same Pixel 10a with live traffic, the screen on and the dashboard closed.
 
-| Workload | Elapsed | Process CPU time | One CPU core | End-of-run PSS |
-| --- | ---: | ---: | ---: | ---: |
-| Ordinary background traffic | 30.26 s | 0.12 s | 0.397% | 53.3 MiB |
-| Small periodic traffic stream | 30.21 s | 0.36 s | 1.192% | 57.4 MiB |
+| Metric | Measurement |
+| --- | ---: |
+| Total proportional set size (PSS) | 25.9–27.6 MB |
+| Native heap | 6.0–7.1 MB |
+| Java heap | About 9 MB |
+| CPU | About 1.7% (3.5 CPU seconds) |
 
-The second sample used an external ADB shell ping with a 512-byte payload every half second. [Measurement script](ci/measure.sh) reads process ticks and Android's proportional set size (PSS). To repeat on a connected debug device, enable the meter, return home and run `adb shell sh < ci/measure.sh` from a POSIX shell. These short observations exclude SystemUI and radio costs. They do not measure battery drain, sustained throughput or release performance.
+Before BytePeek cached variable-font `Paint` objects, the native heap ranged from 55 to 92 MB and PSS from 76 to 113 MB. The icon uses a 156 × 156 `ALPHA_8` bitmap (4× supersampling, about 24 KB). The test did not measure battery drain.
 
-The preview APK was 855,427 bytes. The unsigned, optimized release bundle was 47,098 bytes. The two formats have different packaging and signing overhead.
+## Privacy
 
-## Builds and tests
+BytePeek reads device byte counters without inspecting packets. It requests no internet, location or usage-access permission.
 
-[Previous pre-release baseline](https://github.com/abusayed0206/BytePeek/actions/runs/49172325131) · 17 JVM tests passed · 20 Android 15 display profiles · 2 Android 9 display profiles
+## Build and test
 
-[GitHub Actions](.github/workflows/android.yml) builds the app on hosted Linux runners. For a preview, download **BytePeek-preview** from a successful [Android run](https://github.com/abusayed0206/BytePeek/actions/workflows/android.yml). Routine pushes build the debug APK only. Before a release, select **Run workflow** and enable **Run full pre-release checks and build the unsigned bundle**. This runs the JVM tests, release lint and emulator profiles and produces the **verification** artifact with reports and the unsigned release bundle. Preview builds keep their version until the release is prepared. Preview signing keys are temporary, so upgrading can require uninstalling an earlier preview and resetting its preferences.
+Version 1.0.0 (`versionCode` 1) requires API 26 and targets API 36. The package is `dev.abusayed.bytepeek`. Debug builds append `.debug`.
 
-- [JVM tests](app/src/test/java/dev/abusayed/bytepeek) cover conversions, hidden and visible suffixes, rounding, saturation, timer drift, unsupported counters and 604,800 simulated intervals with pauses and resets.
-- [Device checks](ci/pixel.py) exercise the meter switch, units, foreground service, screen sleep and wake, and large text. The emulator jobs save screenshots for visual inspection.
-- [Display profiles](ci/screens.txt) group Pixel phones by screen dimensions based on [Google's specifications](https://support.google.com/pixelphone/answer/7158570). API 35 runs 20 profiles, including foldable cover and inner screens. API 28 runs two legacy profiles. Logical densities are approximate. These are geometry checks on emulator images. Only the Pixel 10a was tested on physical hardware.
+Download and extract **BytePeek-preview** from a successful [Android workflow run](https://github.com/abusayed0206/BytePeek/actions/workflows/android.yml). With the device connected over ADB, run `adb install -r app-debug.apk` from the extracted directory. Previews share the public debug key in `app/debug.keystore` so later CI builds install as updates.
 
-The project targets Pixel phones without a hardware lock. The preview retains the original package name `dev.abusayed.bytepeek.debug`. Public distribution still needs release signing, a final application ID decision, store declarations and longer physical-device checks for power use, reboot and network handovers.
+The [workflow](.github/workflows/android.yml) builds only the debug APK on pushes that change app, build or workflow files. To run unit tests, release lint and emulator display checks and build the unsigned release bundle, start a manual run (`workflow_dispatch`) with `pre_release=true`.
+
+To pin the debug notification and icon to 999 B/s, run the following command.
+
+```sh
+adb shell "run-as dev.abusayed.bytepeek.debug sh -c 'echo 999 > files/fake_rate'"
+```
+
+Replace `999` with any non-number and run it again to resume live readings. Release builds ignore this file.
+
+## Project layout
+
+- [App source](app/src/main/java/dev/abusayed/bytepeek) contains the dashboard, service, boot receiver, traffic sampler and icon renderer.
+- [Unit tests](app/src/test/java/dev/abusayed/bytepeek) cover sampling and formatting.
+- [CI scripts](ci) include emulator display checks and device measurement tools.
