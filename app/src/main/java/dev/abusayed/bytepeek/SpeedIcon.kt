@@ -16,7 +16,11 @@ object SpeedIcon {
     // "variable-label-large-emphasized" family (Google Sans Flex wght 600, wdth 100, ROND 100,
     // opsz 14) at status_bar_clock_size 14sp. Notification icons are status_bar_icon_drawing_size 15dp.
     private const val CLOCK_FAMILY = "variable-label-large-emphasized"
-    private const val CLOCK_AXES = "'wght' 600, 'GRAD' 0, 'ROND' 100, 'opsz' 14"
+    private const val CLOCK_AXES = "'GRAD' 0, 'ROND' 100, 'opsz' 14"
+    // TEMP calibration (debug): weight and vertical nudge.
+    internal var weight = 600
+    internal var nudge = 0f
+    internal fun reset() { paints.fill(null) }
     private const val CLOCK_SP = 14f
     private const val SLOT_DP = 15f
     private const val UNIT_RATIO = 0.44f
@@ -30,7 +34,7 @@ object SpeedIcon {
     private fun paintFor(wdth: Int): Paint = paints[(wdth - 25) / 5] ?: Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         typeface = clock
-        if (wdth != 100) fontVariationSettings = "$CLOCK_AXES, 'wdth' $wdth"
+        fontVariationSettings = "$CLOCK_AXES, 'wght' $weight, 'wdth' $wdth"
         paints[(wdth - 25) / 5] = this
     }
     private val ink = Rect()
@@ -64,7 +68,7 @@ object SpeedIcon {
             wdth -= 5
         }
         paint.getTextBounds("1", 0, 1, flat)
-        val baseline = side * CENTER - flat.top / 2f - flat.bottom / 2f
+        val baseline = side * CENTER - flat.top / 2f - flat.bottom / 2f + nudge
         // Three digits plus a unit can exceed the slot even at the narrowest design: compress digits only.
         val squeeze = if (width <= room) 1f else (room - gap - unitInk.width()) / ink.width()
         val left = 0.5f + (room - minOf(width, room)) / 2f

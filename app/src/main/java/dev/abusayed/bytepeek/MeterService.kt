@@ -103,6 +103,7 @@ class MeterService : Service() {
 
     // Post when the icon text changes; refresh the shade's rates and totals at most every 5 s.
     private fun redrawIfChanged(previous: Reading) {
+        tune()
         val label = Rates.icon(fakeRate() ?: sampler.reading.combined)
         val due = SystemClock.elapsedRealtime() - posted >= 5000L && previous != sampler.reading
         if (label != iconText || due) notifications.notify(ID, notification())
@@ -123,6 +124,7 @@ class MeterService : Service() {
 
     private fun notification(): Notification {
         val reading = fakeRate()?.let { Reading(down = it) } ?: sampler.reading
+        tune()
         val label = Rates.icon(reading.combined)
         if (label != iconText) {
             icon = SpeedIcon.render(label, resources.displayMetrics)
@@ -150,6 +152,17 @@ class MeterService : Service() {
 
     // Debuggable builds only: `run-as <pkg> sh -c 'echo 999 > files/fake_rate'` pins the
     // displayed rate so exact readings can be screenshot-tested over ADB.
+    // TEMP calibration: files/tune = "<weight> <nudge>".
+    private fun tune() {
+        if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) return
+        val parts = File(filesDir, "tune").takeIf { it.exists() }?.readText()?.trim()?.split(" ") ?: return
+        val w = parts.getOrNull(0)?.toIntOrNull() ?: return
+        val n = parts.getOrNull(1)?.toFloatOrNull() ?: 0f
+        if (w != SpeedIcon.weight || n != SpeedIcon.nudge) {
+            SpeedIcon.weight = w; SpeedIcon.nudge = n; SpeedIcon.reset(); iconText = null
+        }
+    }
+
     private fun fakeRate(): Long? =
         if (applicationInfo.flags and ApplicationInfo.FLAG_DEBUGGABLE == 0) null
         else File(filesDir, "fake_rate").takeIf { it.exists() }?.readText()?.trim()?.toLongOrNull()
