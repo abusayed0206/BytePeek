@@ -54,6 +54,8 @@ jobs:
           api-level: ${{ matrix.api }}
           arch: x86_64
           target: google_apis
+          profile: pixel_5
+          ram-size: 3072M
           disable-animations: true
           script: python3 ci/pixel.py ${{ matrix.api }}
       - uses: actions/upload-artifact@v6

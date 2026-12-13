@@ -13,6 +13,8 @@ pkg = 'io.github.abusayed0206.ratelet.debug'
 activity = pkg + '/io.github.abusayed0206.ratelet.MainActivity'
 out = pathlib.Path('screens')
 out.mkdir(exist_ok=True)
+shell('wm size 1080x2424')
+shell('wm density 420')
 adb('install', '-g', 'app-debug.apk')
 device = u2.connect()
 # The dashboard refreshes once per second. Shell uiautomator dump can time out
@@ -25,6 +27,13 @@ def tree(text='Speed meter', checked=None):
         data = device.dump_hierarchy()
         if '<node' in data:
             root = ET.fromstring(data)
+            # A slow emulator boot can leave a launcher ANR above our activity.
+            # Never dismiss an error belonging to BytePeek.
+            if any(n.get('package') == 'android' and n.get('text','').startswith('Pixel Launcher isn')
+                   for n in root.iter('node')):
+                print('Waiting for Pixel Launcher on disposable emulator', flush=True)
+                tap(find(root, 'Wait'))
+                continue
             for n in root.iter('node'):
                 if text.lower() in n.get('text','').lower() and (checked is None or n.get('checked') == checked):
                     return root
@@ -96,8 +105,8 @@ for line in profiles:
         assert active()
     except Exception as exc:
         errors.append((line,repr(exc)))
-shell('wm size reset')
-shell('wm density reset')
+shell('wm size 1080x2424')
+shell('wm density 420')
 shell('settings put system font_scale 1.5')
 shell('cmd uimode night yes')
 time.sleep(2)
