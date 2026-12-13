@@ -29,7 +29,7 @@ The status bar and notification are separate crops from a physical Pixel 10a run
 | 1G | 1 gigabyte per second |
 | 999+ | At least 1,000 in the selected scale |
 
-The icon truncates values to fit. The notification shows rates with more precision. Android decides the icon's position and can hide it when the status bar is crowded. BytePeek requests the phone's Google Sans typeface where available and adjusts glyph widths to fit a notification slot.
+The icon truncates values to fit. The notification shows rates with more precision. Android decides the icon's position and can hide it when the status bar is crowded. BytePeek requests the phone's Google Sans typeface where available and scales the whole number proportionally. Three digits appear smaller than one or two. Hide the unit for more space.
 
 ## Where the numbers come from
 
@@ -56,9 +56,9 @@ The preview APK was 855,427 bytes. The unsigned, optimized release bundle was 47
 
 ## Builds and tests
 
-[Verified workflow run](https://github.com/abusayed0206/BytePeek/actions/runs/49172325131) · 17 JVM tests passed · 20 Android 15 display profiles · 2 Android 9 display profiles
+[Previous pre-release baseline](https://github.com/abusayed0206/BytePeek/actions/runs/49172325131) · 17 JVM tests passed · 20 Android 15 display profiles · 2 Android 9 display profiles
 
-[GitHub Actions](.github/workflows/android.yml) builds the app on hosted Linux runners. For a preview, download **BytePeek-preview** from a successful [Android run](https://github.com/abusayed0206/BytePeek/actions/workflows/android.yml). The **verification** artifact contains reports and the unsigned release bundle. Preview signing keys are temporary, so upgrading can require uninstalling an earlier preview and resetting its preferences.
+[GitHub Actions](.github/workflows/android.yml) builds the app on hosted Linux runners. For a preview, download **BytePeek-preview** from a successful [Android run](https://github.com/abusayed0206/BytePeek/actions/workflows/android.yml). Routine pushes build the debug APK only. Before a release, select **Run workflow** and enable **Run full pre-release checks and build the unsigned bundle**. This runs the JVM tests, release lint and emulator profiles and produces the **verification** artifact with reports and the unsigned release bundle. Preview builds keep their version until the release is prepared. Preview signing keys are temporary, so upgrading can require uninstalling an earlier preview and resetting its preferences.
 
 - [JVM tests](app/src/test/java/io/github/abusayed0206/ratelet) cover conversions, hidden and visible suffixes, rounding, saturation, timer drift, unsupported counters and 604,800 simulated intervals with pauses and resets.
 - [Device checks](ci/pixel.py) exercise the meter switch, units, foreground service, screen sleep and wake, and large text. The emulator jobs save screenshots for visual inspection.
