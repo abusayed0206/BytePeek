@@ -31,17 +31,22 @@ class MainActivity : Activity() {
     private fun dp(value: Int) = (value * resources.displayMetrics.density).roundToInt()
 
     override fun onCreate(savedInstanceState: Bundle?) {
-        super.onCreate(savedInstanceState)
-        actionBar?.hide()
         val dark = (resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
             Configuration.UI_MODE_NIGHT_YES
+        if (dark) setTheme(android.R.style.Theme_Material_NoActionBar)
+        super.onCreate(savedInstanceState)
         fun tone(light: String, night: String) = Color.parseColor(if (dark) night else light)
         val paper = tone("#F7FAF9", "#101817")
         val ink = tone("#132B28", "#EFFAF6")
         val muted = tone("#49635E", "#A9C3BD")
         val accent = tone("#006854", "#79F5C9")
 
-        val page = LinearLayout(this).apply {
+        val page = object : LinearLayout(this@MainActivity) {
+            override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+                val width = minOf(View.MeasureSpec.getSize(widthMeasureSpec), dp(560))
+                super.onMeasure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), heightMeasureSpec)
+            }
+        }.apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(24), dp(40), dp(24), dp(32))
         }
@@ -106,7 +111,7 @@ class MainActivity : Activity() {
             setBackgroundColor(paper)
             fitsSystemWindows = true
             addView(page, android.widget.FrameLayout.LayoutParams(
-                minOf(resources.displayMetrics.widthPixels, dp(560)), -2, Gravity.CENTER_HORIZONTAL
+                -1, -2, Gravity.CENTER_HORIZONTAL
             ))
         })
         if (Build.VERSION.SDK_INT >= 30) {
@@ -116,7 +121,7 @@ class MainActivity : Activity() {
         }
     }
 
-    private fun canNotify() = getSystemService(NotificationManager::class.java).areNotificationsEnabled()
+    private fun canNotify() = getSystemService(NotificationManager::class.java)?.areNotificationsEnabled() == true
 
     private fun setMeter(enabled: Boolean) {
         prefs.edit().putBoolean("enabled", enabled).apply()
