@@ -18,9 +18,11 @@ The icon shows one to three whole digits and an automatic unit. `B`, `K`, `M` an
 
 ![Labeled status-bar readings from 0 B/s to 1.2 GB/s](docs/screens/status-sweep.png)
 
-On the Pixel 10a, BytePeek uses Google Sans Flex at about 37.5 px and weight 550. The digits occupy the same rows as the clock digits (27 px for flat digits, 28 px for round ones). Single digits matched the clock's width exactly, with `0` measuring 21 px and `1` measuring 11 px.
+BytePeek draws with the same font family as the status-bar clock. SystemUI's clock uses `variable-label-large-emphasized` (Google Sans Flex with rounded terminals) at 14 sp, and BytePeek requests that family at the same size. The weight and baseline were calibrated against the clock on a Pixel 10a. There, the meter's `0` and `1` have the same pixel bounds and the same amount of ink as the clock's `0` and `1` (`0` is 21 × 28 px).
 
-To fit two or three digits and a unit in the 39 px square, BytePeek narrows the font's width axis as needed. It also compresses three-digit readings horizontally if necessary.
+![Clock and meter digits at 4x zoom](docs/screens/font-match.png)
+
+To fit two or three digits and a unit in Android's square notification-icon slot (15 dp, 39 px on the Pixel 10a), BytePeek narrows the font's width axis as needed. It also compresses three-digit readings horizontally if necessary.
 
 ## Reliability
 
@@ -49,13 +51,17 @@ Before BytePeek cached variable-font `Paint` objects, the native heap ranged fro
 
 BytePeek reads device byte counters without inspecting packets. It requests no internet, location or usage-access permission.
 
+## Install
+
+Download `BytePeek-v1.0.0.apk` from [Releases](https://github.com/abusayed0206/BytePeek/releases), open it on the phone and allow the install. A `.sha256` checksum is attached. Then open BytePeek, turn on **Speed meter** and allow notifications.
+
 ## Build and test
 
 Version 1.0.0 (`versionCode` 1) requires API 26 and targets API 36. The package is `dev.abusayed.bytepeek`. Debug builds append `.debug`.
 
 Download and extract **BytePeek-preview** from a successful [Android workflow run](https://github.com/abusayed0206/BytePeek/actions/workflows/android.yml). With the device connected over ADB, run `adb install -r app-debug.apk` from the extracted directory. Previews share the public debug key in `app/debug.keystore` so later CI builds install as updates.
 
-The [workflow](.github/workflows/android.yml) builds only the debug APK on pushes that change app, build or workflow files. To run unit tests, release lint and emulator display checks and build the unsigned release bundle, start a manual run (`workflow_dispatch`) with `pre_release=true`.
+Pushing a `v*` tag runs the [release workflow](.github/workflows/release.yml): unit tests, release lint, and a signed release APK attached to a GitHub release. The [Android workflow](.github/workflows/android.yml) builds only the debug APK on pushes that change app, build or workflow files. To run unit tests, release lint and emulator display checks and build the unsigned release bundle, start a manual run (`workflow_dispatch`) with `pre_release=true`.
 
 To pin the debug notification and icon to 999 B/s, run the following command.
 
