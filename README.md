@@ -36,16 +36,15 @@ Opening BytePeek also restarts a stopped meter if it remains enabled and notific
 
 ## Memory and battery
 
-The debug build ran for 200 seconds on the same Pixel 10a with live traffic, the screen on and the dashboard closed.
+Measured on a Pixel 10a with the v1.0.0 release APK (34 KB). The meter ran with live traffic and the screen on for about seven minutes.
 
-| Metric | Measurement |
-| --- | ---: |
-| Total proportional set size (PSS) | 25.9–27.6 MB |
-| Native heap | 6.0–7.1 MB |
-| Java heap | About 9 MB |
-| CPU | About 1.7% (3.5 CPU seconds) |
+| Metric | Service only (as after a reboot) | After opening the dashboard |
+| --- | ---: | ---: |
+| Total proportional set size (PSS) | 9.2–12.5 MB | 37–39 MB |
+| Native heap | 4.9–7.1 MB, falls back after GC | 13–14 MB |
+| CPU | 0.9% (1.8 CPU s in 200 s) | 0.9% |
 
-Before BytePeek cached variable-font `Paint` objects, the native heap ranged from 55 to 92 MB and PSS from 76 to 113 MB. The icon uses a 156 × 156 `ALPHA_8` bitmap (4× supersampling, about 24 KB). The test did not measure battery drain.
+The dashboard's extra memory is the UI renderer. Android reclaims it when it needs memory. Before BytePeek cached its variable-font `Paint` objects, a debug build's native heap swung between 55 and 92 MB. The icon is a 4× supersampled `ALPHA_8` bitmap of about 24 KB. Battery drain was not measured.
 
 ## Privacy
 
