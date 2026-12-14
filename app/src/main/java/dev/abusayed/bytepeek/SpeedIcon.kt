@@ -17,10 +17,10 @@ object SpeedIcon {
     // opsz 14) at status_bar_clock_size 14sp. Notification icons are status_bar_icon_drawing_size 15dp.
     private const val CLOCK_FAMILY = "variable-label-large-emphasized"
     private const val CLOCK_AXES = "'GRAD' 0, 'ROND' 100, 'opsz' 14"
-    // TEMP calibration (debug): weight and vertical nudge.
-    internal var weight = 600
-    internal var nudge = 0f
-    internal fun reset() { paints.fill(null) }
+    // The clock asks for wght 600, but our 4x bitmap downscale renders strokes heavier than the
+    // clock's direct text. 515 and a 1 px drop match the clock's ink and rows (Pixel 10a sweep).
+    private const val WEIGHT = 515
+    private const val NUDGE = 1f
     private const val CLOCK_SP = 14f
     private const val SLOT_DP = 15f
     private const val UNIT_RATIO = 0.44f
@@ -34,7 +34,7 @@ object SpeedIcon {
     private fun paintFor(wdth: Int): Paint = paints[(wdth - 25) / 5] ?: Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = Color.WHITE
         typeface = clock
-        fontVariationSettings = "$CLOCK_AXES, 'wght' $weight, 'wdth' $wdth"
+        fontVariationSettings = "$CLOCK_AXES, 'wght' $WEIGHT, 'wdth' $wdth"
         paints[(wdth - 25) / 5] = this
     }
     private val ink = Rect()
@@ -68,7 +68,7 @@ object SpeedIcon {
             wdth -= 5
         }
         paint.getTextBounds("1", 0, 1, flat)
-        val baseline = side * CENTER - flat.top / 2f - flat.bottom / 2f + nudge
+        val baseline = side * CENTER - flat.top / 2f - flat.bottom / 2f + NUDGE
         // Three digits plus a unit can exceed the slot even at the narrowest design: compress digits only.
         val squeeze = if (width <= room) 1f else (room - gap - unitInk.width()) / ink.width()
         val left = 0.5f + (room - minOf(width, room)) / 2f
